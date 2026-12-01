@@ -147,7 +147,7 @@ export function Tag({ element }: { element: TagElement }) {
       </text>
       {editing && (
         // 输入框比标签宽，字多时向两侧长出；结束编辑后外框按实测宽度收紧
-        <foreignObject x={textX - 600} y={0} width={1200} height={height} style={{ overflow: "visible" }}>
+        <foreignObject x={textX - 600} y={0} width={1200} height={height} style={{ overflow: "visible", pointerEvents: "none" }}>
           <div className="tau-tag-editor">
             <ElementTextField
               elementId={element.id}
