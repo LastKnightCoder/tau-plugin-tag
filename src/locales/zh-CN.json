@@ -1,0 +1,19 @@
+{
+  "extension.name": "标签",
+  "tool.tag": "标签",
+  "hint.place": "点击放置标签",
+  "default.text": "标签",
+  "inspector.shape": "形状",
+  "inspector.tint": "配色",
+  "inspector.edit": "标签文字",
+  "inspector.rememberFailed": "记住样式失败：{{message}}",
+  "shape.pill": "胶囊",
+  "shape.hang": "吊牌",
+  "shape.tape": "胶带",
+  "tint.ink": "墨",
+  "tint.1": "苔绿",
+  "tint.2": "雾蓝",
+  "tint.3": "藕紫",
+  "tint.4": "麦黄",
+  "tint.5": "陶红"
+}

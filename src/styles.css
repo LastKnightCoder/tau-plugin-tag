@@ -1,0 +1,26 @@
+.tau-tag-editor {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.tau-tag-editor input {
+  min-width: 1ch;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  line-height: 1;
+  text-align: center;
+  pointer-events: auto;
+}
+.tau-tag-swatch {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid;
+}

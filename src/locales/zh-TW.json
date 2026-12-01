@@ -1,0 +1,19 @@
+{
+  "extension.name": "標籤",
+  "tool.tag": "標籤",
+  "hint.place": "點擊放置標籤",
+  "default.text": "標籤",
+  "inspector.shape": "形狀",
+  "inspector.tint": "配色",
+  "inspector.edit": "標籤文字",
+  "inspector.rememberFailed": "記住樣式失敗：{{message}}",
+  "shape.pill": "膠囊",
+  "shape.hang": "吊牌",
+  "shape.tape": "膠帶",
+  "tint.ink": "墨",
+  "tint.1": "苔綠",
+  "tint.2": "霧藍",
+  "tint.3": "藕紫",
+  "tint.4": "麥黃",
+  "tint.5": "陶紅"
+}

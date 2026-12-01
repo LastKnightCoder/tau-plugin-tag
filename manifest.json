@@ -1,0 +1,44 @@
+{
+  "id": "taunote.tag",
+  "name": "标签",
+  "description": "在白板上贴一张写字的标签，可以稍微倾斜，像随手贴上去的。",
+  "categories": [
+    "whiteboard"
+  ],
+  "keywords": [
+    "标签",
+    "贴纸",
+    "便签"
+  ],
+  "locales": [
+    "zh-CN",
+    "zh-TW",
+    "en-US"
+  ],
+  "i18n": {
+    "zh-TW": {
+      "name": "標籤",
+      "description": "在白板上貼一張寫字的標籤，可以稍微傾斜，像隨手貼上去的。",
+      "keywords": [
+        "標籤",
+        "貼紙",
+        "便籤"
+      ]
+    },
+    "en-US": {
+      "name": "Tags",
+      "description": "Stick a small written tag on the Whiteboard, slightly tilted as if placed by hand.",
+      "keywords": [
+        "tag",
+        "label",
+        "sticker"
+      ]
+    }
+  },
+  "version": "0.1.0",
+  "targets": {
+    "desktop": {
+      "minAppVersion": "0.71.0"
+    }
+  }
+}

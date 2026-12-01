@@ -1,0 +1,19 @@
+{
+  "extension.name": "Tags",
+  "tool.tag": "Tag",
+  "hint.place": "Click to place a tag",
+  "default.text": "Tag",
+  "inspector.shape": "Shape",
+  "inspector.tint": "Color",
+  "inspector.edit": "Tag text",
+  "inspector.rememberFailed": "Couldn't remember the style: {{message}}",
+  "shape.pill": "Pill",
+  "shape.hang": "Hang tag",
+  "shape.tape": "Tape",
+  "tint.ink": "Ink",
+  "tint.1": "Moss",
+  "tint.2": "Mist",
+  "tint.3": "Lilac",
+  "tint.4": "Wheat",
+  "tint.5": "Clay"
+}
