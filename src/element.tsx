@@ -11,7 +11,7 @@ import {
   type TypedBoardElement,
   type WhiteboardAPI,
 } from "@tau/plugins/whiteboard";
-import { finishEditing, readTagSketch } from "./commands";
+import { finishEditing, readTagSketch, resizeTagWidth } from "./commands";
 import { t } from "./i18n";
 import {
   fontSizeOf,
@@ -21,6 +21,7 @@ import {
   outlineToD,
   SKETCH_WOBBLE,
   tintColors,
+  widthFor,
   type TagData,
   type TagShape,
 } from "./model";
@@ -71,20 +72,59 @@ export function Tag({ element }: { element: TagElement }) {
   const api = useWhiteboardAPI();
   const sketch = useSketch({ ...element, sketch: readTagSketch(element) });
   const [editing, setEditing] = useState(() => takePendingEdit(api, element.id) && !api.readonly);
+  // 组合输入期间文字尚未提交到文档，先用草稿量宽展开轮廓，提交后再同步写回几何
+  const [draft, setDraft] = useState<string | null>(null);
+  const [liveWidth, setLiveWidth] = useState<number | null>(null);
+  const [measureTick, setMeasureTick] = useState(0);
   const textRef = useRef<SVGTextElement>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const composingRef = useRef(false);
+  const composeStartTextRef = useRef(element.data.text);
+  const dirtyTextRef = useRef<string | null>(null);
   const fitPending = useRef(false);
   const { x, y, width, height } = element;
   const { text, shape, tint } = element.data;
   const colors = tintColors(tint);
   const fontSize = fontSizeOf(height);
   const { left, right } = insetsOf(shape, height);
-  const textX = left + (width - left - right) / 2;
+  const displayText = editing && draft !== null ? draft : text;
+  const renderWidth = editing && liveWidth !== null ? liveWidth : width;
+  const renderX = x + (width - renderWidth) / 2;
+  const innerWidth = Math.max(0, renderWidth - left - right);
+  const textX = left + innerWidth / 2;
+  const inputWidth = innerWidth + Math.min(left, right);
   const paths = useMemo(
-    () => (sketch.enabled ? sketchPaths(shape, width, height, colors, sketch) : null),
+    () => (sketch.enabled ? sketchPaths(shape, renderWidth, height, colors, sketch) : null),
     // colors 由 tint 决定
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [shape, width, height, tint, sketch.enabled, sketch.level, sketch.seed],
+    [shape, renderWidth, height, tint, sketch.enabled, sketch.level, sketch.seed],
   );
+
+  // 编辑期间实时跟随文字宽度撑开与收缩容器
+  useLayoutEffect(() => {
+    if (!editing) return;
+    const textEl = textRef.current;
+    if (!textEl) return;
+    const measured = textEl.getComputedTextLength();
+    const targetWidth = widthFor(shape, height, measured);
+
+    if (composingRef.current || draft !== null) {
+      setLiveWidth((prev) =>
+        prev !== null && Math.abs(prev - targetWidth) < 0.5 ? prev : targetWidth,
+      );
+    } else {
+      setLiveWidth((prev) => (prev === null ? prev : null));
+      if (dirtyTextRef.current === text) {
+        dirtyTextRef.current = null;
+        resizeTagWidth(api, element.id, measured, `field:${element.id}:text`);
+      }
+    }
+
+    const inputEl = editorRef.current?.querySelector("input");
+    if (inputEl && inputEl.scrollWidth <= inputEl.clientWidth && inputEl.scrollLeft !== 0) {
+      inputEl.scrollLeft = 0;
+    }
+  }, [api, draft, editing, element.id, height, measureTick, shape, sketch.enabled, text, width]);
 
   // 结束编辑后文字已换成新内容，量一次宽度再收紧外框
   useLayoutEffect(() => {
@@ -94,10 +134,21 @@ export function Tag({ element }: { element: TagElement }) {
     finishEditing(api, element.id, measured === undefined ? null : measured);
   }, [api, editing, element.id]);
 
+  const commitInput = (value: string, shouldResize: boolean) => {
+    const committed = api.getElement(element.id)?.data.text;
+    if (committed === value) {
+      setDraft(null);
+      if (shouldResize) dirtyTextRef.current = value;
+      setMeasureTick((tick) => tick + 1);
+    } else {
+      setDraft(value);
+    }
+  };
+
   const hole = holeOf(height);
   return (
     <g
-      transform={`translate(${x} ${y})`}
+      transform={`translate(${renderX} ${y})`}
       data-tau-tag={element.id}
       onDoubleClick={(event) => {
         if (api.readonly) return;
@@ -108,10 +159,14 @@ export function Tag({ element }: { element: TagElement }) {
       {paths ? (
         <SketchPaths paths={paths} />
       ) : shape === "tape" ? (
-        <path d={outlineToD(outlineOf(shape, width, height))} fill={colors.ink} fillOpacity={0.22} />
+        <path
+          d={outlineToD(outlineOf(shape, renderWidth, height))}
+          fill={colors.ink}
+          fillOpacity={0.22}
+        />
       ) : (
         <path
-          d={outlineToD(outlineOf(shape, width, height))}
+          d={outlineToD(outlineOf(shape, renderWidth, height))}
           fill={colors.soft}
           stroke={colors.ink}
           strokeWidth={1.5}
@@ -141,14 +196,43 @@ export function Tag({ element }: { element: TagElement }) {
         fontWeight={600}
         className={sketchTools.handTextClass(sketch)}
         visibility={editing ? "hidden" : undefined}
-        style={{ userSelect: "none" }}
+        style={{ userSelect: "none", whiteSpace: "pre" }}
       >
-        {text}
+        {displayText}
       </text>
       {editing && (
-        // 输入框比标签宽，字多时向两侧长出；结束编辑后外框按实测宽度收紧
-        <foreignObject x={textX - 600} y={0} width={1200} height={height} style={{ overflow: "visible", pointerEvents: "none" }}>
-          <div className="tau-tag-editor">
+        <foreignObject
+          x={textX - inputWidth / 2}
+          y={0}
+          width={inputWidth}
+          height={height}
+          style={{ overflow: "visible", pointerEvents: "none" }}
+        >
+          <div
+            ref={editorRef}
+            className="tau-tag-editor"
+            onCompositionStart={() => {
+              composingRef.current = true;
+              composeStartTextRef.current = text;
+            }}
+            onCompositionEnd={(event) => {
+              composingRef.current = false;
+              if (!(event.target instanceof HTMLInputElement)) return;
+              const value = event.target.value;
+              commitInput(value, value !== composeStartTextRef.current);
+            }}
+            onInput={(event) => {
+              if (!(event.target instanceof HTMLInputElement)) return;
+              const value = event.target.value;
+              const composing =
+                composingRef.current || (event.nativeEvent as InputEvent).isComposing === true;
+              if (composing) {
+                setDraft(value);
+                return;
+              }
+              commitInput(value, true);
+            }}
+          >
             <ElementTextField
               elementId={element.id}
               field="text"
@@ -157,6 +241,10 @@ export function Tag({ element }: { element: TagElement }) {
               className={sketchTools.handTextClass(sketch)}
               style={{ color: colors.ink, fontSize, fontWeight: 600 }}
               onDone={() => {
+                composingRef.current = false;
+                dirtyTextRef.current = null;
+                setDraft(null);
+                setLiveWidth(null);
                 fitPending.current = true;
                 setEditing(false);
               }}

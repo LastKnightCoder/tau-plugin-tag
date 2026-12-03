@@ -7,7 +7,9 @@
   pointer-events: none;
 }
 .tau-tag-editor input {
-  min-width: 1ch;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   padding: 0;
   border: 0;
   outline: none;
